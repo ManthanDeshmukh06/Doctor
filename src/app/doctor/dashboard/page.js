@@ -3,16 +3,17 @@ import StatCards from "../../../components/doctor/dashboard/StatCards";
 import PatientQueue from "../../../components/doctor/dashboard/PatientQueue";
 import TodaySchedule from "../../../components/doctor/dashboard/TodaySchedule";
 import QuickActions from "../../../components/doctor/dashboard/QuickActions";
+import { useDoctorAuth } from "../../../hooks/useDoctorAuth";
 
 export default function DoctorDashboard() {
-  // The layout handles sidebar, topbar, and authentication
-  // Only render dashboard content here
+  const { user } = useDoctorAuth();
   return (
     <>
       {/* Welcome Section */}
       <div className="mb-6 lg:mb-8">
         <h1 className="text-2xl lg:text-3xl font-bold text-gray-800">
-          Welcome back, Dr. Doctor
+          Welcome back
+          {user?.email ? ", Dr. " + user?.email.split("@")[0] : ", Doctor"}
         </h1>
         <p className="text-gray-600 mt-2">
           Here&apos;s your schedule and patient queue for today.
@@ -50,8 +51,12 @@ export default function DoctorDashboard() {
               <i className="bi bi-exclamation-triangle text-red-600 text-xl"></i>
             </div>
             <div>
-              <h3 className="font-semibold text-red-800">Emergency Case Alert</h3>
-              <p className="text-red-600 text-sm">Patient in Room 204 requires immediate attention</p>
+              <h3 className="font-semibold text-red-800">
+                Emergency Case Alert
+              </h3>
+              <p className="text-red-600 text-sm">
+                Patient in Room 204 requires immediate attention
+              </p>
             </div>
           </div>
           <button className="bg-red-600 text-white px-4 py-2 rounded-xl hover:bg-red-700 transition-colors">

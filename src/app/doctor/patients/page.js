@@ -1,77 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
-// NOTE: Layout-related imports are removed.
-
-// Mock data for patients
-const patientsData = [
-  {
-    id: 1,
-  patientEmail: "john.smith@email.com",
-    name: "John Smith",
-    age: 45,
-    gender: "Male",
-    phone: "+1 (555) 123-4567",
-    email: "john.smith@email.com",
-    lastVisit: "2024-01-10",
-    nextAppointment: "2024-02-15",
-    status: "active",
-    conditions: ["Hypertension", "Type 2 Diabetes"],
-    priority: "high",
-    bloodGroup: "O+",
-    allergies: ["Penicillin", "Shellfish"]
-  },
-  {
-    id: 2,
-  patientEmail: "maria.garcia@email.com",
-    name: "Maria Garcia",
-    age: 32,
-    gender: "Female",
-    phone: "+1 (555) 234-5678",
-    email: "maria.garcia@email.com",
-    lastVisit: "2024-01-12",
-    nextAppointment: "2024-01-20",
-    status: "active",
-    conditions: ["Asthma", "Migraine"],
-    priority: "medium",
-    bloodGroup: "A+",
-    allergies: ["Aspirin"]
-  },
-  {
-    id: 3,
-  patientEmail: "robert.johnson@email.com",
-    name: "Robert Johnson",
-    age: 68,
-    gender: "Male",
-    phone: "+1 (555) 345-6789",
-    email: "robert.johnson@email.com",
-    lastVisit: "2024-01-08",
-    nextAppointment: null,
-    status: "inactive",
-    conditions: ["Arthritis", "Hypertension"],
-    priority: "low",
-    bloodGroup: "B+",
-    allergies: ["None"]
-  },
-  {
-    id: 4,
-  patientEmail: "sarah.chen@email.com",
-    name: "Sarah Chen",
-    age: 29,
-    gender: "Female",
-    phone: "+1 (555) 456-7890",
-    email: "sarah.chen@email.com",
-    lastVisit: "2024-01-14",
-    nextAppointment: "2024-01-28",
-    status: "active",
-    conditions: ["Pregnancy"],
-    priority: "routine",
-    bloodGroup: "AB+",
-    allergies: ["Latex"]
-  }
-];
+import { useEffect, useMemo, useState, useContext } from "react";
+import { DoctorModuleContext } from "../DoctorModuleContext";
 
 export default function PatientsPage() {
-  // NOTE: Layout-related state and hooks are removed.
+  const context = useContext(DoctorModuleContext);
+  const appointments = context?.appointments || [];
+
   const [patients, setPatients] = useState([]);
   const [filteredPatients, setFilteredPatients] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
@@ -79,30 +13,74 @@ export default function PatientsPage() {
   const [selectedPatient, setSelectedPatient] = useState(null);
   const [view, setView] = useState("grid"); // grid, list
 
+  // Derive unique patients from appointments
+  const derivedPatients = useMemo(() => {
+    const map = new Map();
+    for (const appt of appointments) {
+      const key =
+        appt.patientDetails?.patientId || appt.patientEmail || appt.patientName;
+      if (!key) continue;
+      const existing = map.get(key);
+      const next = {
+        id: key,
+        patientEmail: appt.patientDetails?.email || appt.patientEmail || "",
+        name: appt.patientName || "Unknown",
+        age: appt.patientDetails?.age || "",
+        gender: appt.patientDetails?.gender || "",
+        phone: appt.patientDetails?.contact || "",
+        email: appt.patientDetails?.email || appt.patientEmail || "",
+        lastVisit: appt.date,
+        nextAppointment:
+          appt.status === "scheduled"
+            ? appt.date
+            : existing?.nextAppointment || null,
+        status: appt.status === "cancelled" ? "inactive" : "active",
+        conditions: Array.from(
+          new Set(
+            [
+              existing?.conditions,
+              appt.sessionType || appt.reason || "Consultation",
+            ]
+              .flat()
+              .filter(Boolean)
+          )
+        ),
+        priority: "medium",
+        bloodGroup: existing?.bloodGroup || "",
+        allergies: existing?.allergies || [],
+      };
+      map.set(key, existing ? { ...existing, ...next } : next);
+    }
+    return Array.from(map.values());
+  }, [appointments]);
+
   useEffect(() => {
-    // Simulate API call
-    setPatients(patientsData);
-    setFilteredPatients(patientsData);
-  }, []);
+    setPatients(derivedPatients);
+    setFilteredPatients(derivedPatients);
+  }, [derivedPatients]);
 
   // Filter patients based on search and filters
   useEffect(() => {
     let filtered = patients;
-    
+
     if (searchTerm) {
-      filtered = filtered.filter(patient =>
-        patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-  (patient.patientEmail && patient.patientEmail.toLowerCase().includes(searchTerm.toLowerCase())) ||
-        patient.conditions.some(condition => 
-          condition.toLowerCase().includes(searchTerm.toLowerCase())
-        )
+      filtered = filtered.filter(
+        (patient) =>
+          patient.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+          (patient.patientEmail &&
+            patient.patientEmail
+              .toLowerCase()
+              .includes(searchTerm.toLowerCase())) ||
+          patient.conditions.some((condition) =>
+            condition.toLowerCase().includes(searchTerm.toLowerCase())
+          )
       );
     }
-    
+
     if (statusFilter !== "all") {
-      filtered = filtered.filter(patient => patient.status === statusFilter);
+      filtered = filtered.filter((patient) => patient.status === statusFilter);
     }
-    
+
     setFilteredPatients(filtered);
   }, [searchTerm, statusFilter, patients]);
 
@@ -121,7 +99,7 @@ export default function PatientsPage() {
     console.log(`Adding prescription for patient ${patientId}`);
     // NOTE: This logic might need adjustment depending on how you handle cross-module state
     // For now, it remains as is, but router.push would be better in the final version.
-    // setActiveModule("prescriptions"); 
+    // setActiveModule("prescriptions");
     // router.push(`/doctor/prescriptions?patient=${patientId}`);
   };
 
@@ -134,12 +112,14 @@ export default function PatientsPage() {
         <div className="mb-6 lg:mb-8">
           <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between">
             <div>
-              <h1 className="text-2xl lg:text-3xl font-bold text-gray-800">My Patients</h1>
+              <h1 className="text-2xl lg:text-3xl font-bold text-gray-800">
+                My Patients
+              </h1>
               <p className="text-gray-600 mt-2">
                 Manage and view all your patient records and medical history
               </p>
             </div>
-          {/*  <button className="mt-4 lg:mt-0 bg-green-600 text-white px-6 py-3 rounded-xl hover:bg-green-700 transition-colors font-medium flex items-center gap-2">
+            {/*  <button className="mt-4 lg:mt-0 bg-green-600 text-white px-6 py-3 rounded-xl hover:bg-green-700 transition-colors font-medium flex items-center gap-2">
                 <i className="bi bi-plus-lg"></i>
                 Add New Patient
               </button> */}
@@ -149,24 +129,30 @@ export default function PatientsPage() {
         {/* Stats Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
-            <div className="text-2xl font-bold text-gray-800">{patients.length}</div>
+            <div className="text-2xl font-bold text-gray-800">
+              {patients.length}
+            </div>
             <div className="text-sm text-gray-500">Total Patients</div>
           </div>
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
             <div className="text-2xl font-bold text-green-600">
-              {patients.filter(p => p.status === 'active').length}
+              {patients.filter((p) => p.status === "active").length}
             </div>
             <div className="text-sm text-gray-500">Active Patients</div>
           </div>
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
             <div className="text-2xl font-bold text-blue-600">
-              {patients.filter(p => p.nextAppointment).length}
+              {patients.filter((p) => p.nextAppointment).length}
             </div>
             <div className="text-sm text-gray-500">Upcoming Appointments</div>
           </div>
           <div className="bg-white rounded-2xl p-4 shadow-sm border border-gray-200">
             <div className="text-2xl font-bold text-purple-600">
-              {patients.filter(p => p.priority === 'high' || p.priority === 'urgent').length}
+              {
+                patients.filter(
+                  (p) => p.priority === "high" || p.priority === "urgent"
+                ).length
+              }
             </div>
             <div className="text-sm text-gray-500">High Priority</div>
           </div>
@@ -195,7 +181,9 @@ export default function PatientsPage() {
                 <button
                   onClick={() => setView("grid")}
                   className={`p-2 rounded-md transition-colors ${
-                    view === "grid" ? "bg-white shadow-sm text-green-600" : "text-gray-500"
+                    view === "grid"
+                      ? "bg-white shadow-sm text-green-600"
+                      : "text-gray-500"
                   }`}
                 >
                   <i className="bi bi-grid"></i>
@@ -203,7 +191,9 @@ export default function PatientsPage() {
                 <button
                   onClick={() => setView("list")}
                   className={`p-2 rounded-md transition-colors ${
-                    view === "list" ? "bg-white shadow-sm text-green-600" : "text-gray-500"
+                    view === "list"
+                      ? "bg-white shadow-sm text-green-600"
+                      : "text-gray-500"
                   }`}
                 >
                   <i className="bi bi-list"></i>
@@ -229,7 +219,7 @@ export default function PatientsPage() {
           {view === "grid" ? (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6 p-6">
               {filteredPatients.map((patient) => (
-                <PatientCard 
+                <PatientCard
                   key={patient.id}
                   patient={patient}
                   onView={handleViewPatient}
@@ -262,7 +252,7 @@ export default function PatientsPage() {
                 </thead>
                 <tbody className="divide-y divide-gray-200">
                   {filteredPatients.map((patient) => (
-                    <PatientRow 
+                    <PatientRow
                       key={patient.id}
                       patient={patient}
                       onView={handleViewPatient}
@@ -278,8 +268,12 @@ export default function PatientsPage() {
           {filteredPatients.length === 0 && (
             <div className="text-center py-12">
               <i className="bi bi-people text-4xl text-gray-300 mb-4"></i>
-              <h3 className="text-lg font-medium text-gray-500">No patients found</h3>
-              <p className="text-gray-400 mt-1">Try adjusting your search or filters</p>
+              <h3 className="text-lg font-medium text-gray-500">
+                No patients found
+              </h3>
+              <p className="text-gray-400 mt-1">
+                Try adjusting your search or filters
+              </p>
             </div>
           )}
         </div>
@@ -287,7 +281,7 @@ export default function PatientsPage() {
 
       {/* Patient Detail Modal */}
       {selectedPatient && (
-        <PatientDetailModal 
+        <PatientDetailModal
           patient={selectedPatient}
           onClose={() => setSelectedPatient(null)}
           onConsult={handleStartConsultation}
@@ -311,20 +305,36 @@ function PatientCard({ patient, onView, onConsult, onPrescribe }) {
             </div>
             <div>
               <h3 className="font-semibold text-gray-800">{patient.name}</h3>
-              <p className="text-sm text-gray-500">Email: {patient.patientEmail}</p>
+              <p className="text-sm text-gray-900">
+                Email:{" "}
+                {patient.patientEmail ? (
+                  <a
+                    href={`mailto:${patient.patientEmail}`}
+                    className="underline-offset-2 hover:underline"
+                  >
+                    {patient.patientEmail}
+                  </a>
+                ) : (
+                  "N/A"
+                )}
+              </p>
             </div>
           </div>
-          <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-            patient.status === 'active' 
-              ? 'bg-green-100 text-green-700' 
-              : 'bg-gray-100 text-gray-700'
-          }`}>
+          <span
+            className={`px-2 py-1 rounded-full text-xs font-medium ${
+              patient.status === "active"
+                ? "bg-green-100 text-green-700"
+                : "bg-gray-100 text-gray-700"
+            }`}
+          >
             {patient.status}
           </span>
         </div>
-        
+
         <div className="flex items-center gap-4 text-sm text-gray-600">
-          <span>{patient.age}y • {patient.gender}</span>
+          <span>
+            {patient.age}y • {patient.gender}
+          </span>
           <span className="flex items-center gap-1">
             <i className="bi bi-droplet"></i>
             {patient.bloodGroup}
@@ -336,7 +346,10 @@ function PatientCard({ patient, onView, onConsult, onPrescribe }) {
       <div className="p-4 border-b border-gray-200">
         <div className="flex flex-wrap gap-1">
           {patient.conditions.map((condition, index) => (
-            <span key={index} className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs">
+            <span
+              key={index}
+              className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs"
+            >
               {condition}
             </span>
           ))}
@@ -382,27 +395,66 @@ function PatientRow({ patient, onView, onConsult, onPrescribe }) {
           </div>
           <div>
             <div className="font-medium text-gray-900">{patient.name}</div>
-            <div className="text-sm text-gray-500">Email: {patient.patientEmail}</div>
+            <div className="text-sm text-gray-900">
+              Email:{" "}
+              {patient.patientEmail ? (
+                <a
+                  href={`mailto:${patient.patientEmail}`}
+                  className="underline-offset-2 hover:underline"
+                >
+                  {patient.patientEmail}
+                </a>
+              ) : (
+                "N/A"
+              )}
+            </div>
           </div>
         </div>
       </td>
       <td className="px-6 py-4 whitespace-nowrap">
-        <div className="text-sm text-gray-900">{patient.phone}</div>
-        <div className="text-sm text-gray-500">{patient.email}</div>
+        <div className="text-sm text-gray-900">
+          {patient.phone ? (
+            <a
+              href={`tel:${patient.phone}`}
+              className="underline-offset-2 hover:underline"
+            >
+              {patient.phone}
+            </a>
+          ) : (
+            "N/A"
+          )}
+        </div>
+        <div className="text-sm text-gray-900">
+          {patient.email ? (
+            <a
+              href={`mailto:${patient.email}`}
+              className="underline-offset-2 hover:underline"
+            >
+              {patient.email}
+            </a>
+          ) : (
+            "N/A"
+          )}
+        </div>
       </td>
       <td className="px-6 py-4 whitespace-nowrap">
-        <span className={`px-2 py-1 rounded-full text-xs font-medium ${
-          patient.status === 'active' 
-            ? 'bg-green-100 text-green-700' 
-            : 'bg-gray-100 text-gray-700'
-        }`}>
+        <span
+          className={`px-2 py-1 rounded-full text-xs font-medium ${
+            patient.status === "active"
+              ? "bg-green-100 text-green-700"
+              : "bg-gray-100 text-gray-700"
+          }`}
+        >
           {patient.status}
         </span>
       </td>
       <td className="px-6 py-4">
         <div className="flex flex-wrap gap-1 max-w-xs">
           {patient.conditions.map((condition, index) => (
-            <span key={index} className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs">
+            <span
+              key={index}
+              className="bg-blue-50 text-blue-700 px-2 py-1 rounded text-xs"
+            >
               {condition}
             </span>
           ))}
@@ -444,8 +496,10 @@ function PatientDetailModal({ patient, onClose, onConsult, onPrescribe }) {
       <div className="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
-            <h2 className="text-2xl font-bold text-gray-800">Patient Details</h2>
-            <button 
+            <h2 className="text-2xl font-bold text-gray-800">
+              Patient Details
+            </h2>
+            <button
               onClick={onClose}
               className="text-gray-500 hover:text-gray-700 p-2 rounded-lg hover:bg-gray-100 transition-colors"
             >
@@ -462,8 +516,12 @@ function PatientDetailModal({ patient, onClose, onConsult, onPrescribe }) {
                 <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
                   <i className="bi bi-person text-green-600 text-3xl"></i>
                 </div>
-                <h3 className="text-xl font-bold text-gray-800">{patient.name}</h3>
-                <p className="text-gray-500">Patient email: {patient.patientEmail}</p>
+                <h3 className="text-xl font-bold text-gray-800">
+                  {patient.name}
+                </h3>
+                <p className="text-gray-500">
+                  Patient email: {patient.patientEmail}
+                </p>
                 <div className="mt-4 space-y-2 text-sm text-gray-600">
                   <div className="flex justify-between">
                     <span>Age:</span>
@@ -486,25 +544,36 @@ function PatientDetailModal({ patient, onClose, onConsult, onPrescribe }) {
               <div className="space-y-6">
                 {/* Contact Information */}
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">Contact Information</h4>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                    Contact Information
+                  </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="bg-gray-50 p-4 rounded-lg">
                       <div className="text-sm text-gray-500">Phone</div>
-                      <div className="font-medium text-gray-800">{patient.phone}</div>
+                      <div className="font-medium text-gray-800">
+                        {patient.phone}
+                      </div>
                     </div>
                     <div className="bg-gray-50 p-4 rounded-lg">
                       <div className="text-sm text-gray-500">Email</div>
-                      <div className="font-medium text-gray-800">{patient.email}</div>
+                      <div className="font-medium text-gray-800">
+                        {patient.email}
+                      </div>
                     </div>
                   </div>
                 </div>
 
                 {/* Medical Conditions */}
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">Medical Conditions</h4>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                    Medical Conditions
+                  </h4>
                   <div className="flex flex-wrap gap-2">
                     {patient.conditions.map((condition, index) => (
-                      <span key={index} className="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg font-medium">
+                      <span
+                        key={index}
+                        className="bg-blue-100 text-blue-800 px-3 py-2 rounded-lg font-medium"
+                      >
                         {condition}
                       </span>
                     ))}
@@ -513,10 +582,15 @@ function PatientDetailModal({ patient, onClose, onConsult, onPrescribe }) {
 
                 {/* Allergies */}
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">Allergies</h4>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                    Allergies
+                  </h4>
                   <div className="flex flex-wrap gap-2">
                     {patient.allergies.map((allergy, index) => (
-                      <span key={index} className="bg-red-100 text-red-800 px-3 py-2 rounded-lg font-medium">
+                      <span
+                        key={index}
+                        className="bg-red-100 text-red-800 px-3 py-2 rounded-lg font-medium"
+                      >
                         {allergy}
                       </span>
                     ))}
@@ -525,7 +599,9 @@ function PatientDetailModal({ patient, onClose, onConsult, onPrescribe }) {
 
                 {/* Appointment Info */}
                 <div>
-                  <h4 className="text-lg font-semibold text-gray-800 mb-3">Appointment Information</h4>
+                  <h4 className="text-lg font-semibold text-gray-800 mb-3">
+                    Appointment Information
+                  </h4>
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div className="bg-gray-50 p-4 rounded-lg">
                       <div className="text-sm text-gray-500">Last Visit</div>
@@ -534,12 +610,15 @@ function PatientDetailModal({ patient, onClose, onConsult, onPrescribe }) {
                       </div>
                     </div>
                     <div className="bg-gray-50 p-4 rounded-lg">
-                      <div className="text-sm text-gray-500">Next Appointment</div>
+                      <div className="text-sm text-gray-500">
+                        Next Appointment
+                      </div>
                       <div className="font-medium text-gray-800">
-                        {patient.nextAppointment 
-                          ? new Date(patient.nextAppointment).toLocaleDateString()
-                          : 'Not scheduled'
-                        }
+                        {patient.nextAppointment
+                          ? new Date(
+                              patient.nextAppointment
+                            ).toLocaleDateString()
+                          : "Not scheduled"}
                       </div>
                     </div>
                   </div>

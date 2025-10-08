@@ -7,37 +7,76 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
   const [showNotifications, setShowNotifications] = useState(false);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
 
+  const displayName = (() => {
+    if (user?.name && user.name.trim().length > 0) return user.name;
+    if (user?.email) return user.email.split("@")[0];
+    return "Doctor";
+  })();
+
+  const initials = (() => {
+    const base =
+      user?.name && user.name.trim().length > 0
+        ? user.name
+        : user?.email
+        ? user.email.split("@")[0]
+        : "DR";
+    const parts = base.trim().split(/\s+/);
+    if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+    return base.slice(0, 2).toUpperCase();
+  })();
+
   const notifications = [
-    { id: 1, type: "emergency", message: "Emergency case in Room 204", time: "2 min ago", read: false },
-    { id: 2, type: "appointment", message: "New appointment request", time: "5 min ago", read: false },
-    { id: 3, type: "lab", message: "Lab results ready for Patient #123", time: "1 hour ago", read: true },
+    {
+      id: 1,
+      type: "emergency",
+      message: "Emergency case in Room 204",
+      time: "2 min ago",
+      read: false,
+    },
+    {
+      id: 2,
+      type: "appointment",
+      message: "New appointment request",
+      time: "5 min ago",
+      read: false,
+    },
+    {
+      id: 3,
+      type: "lab",
+      message: "Lab results ready for Patient #123",
+      time: "1 hour ago",
+      read: true,
+    },
   ];
 
-  const unreadCount = notifications.filter(n => !n.read).length;
+  const unreadCount = notifications.filter((n) => !n.read).length;
 
   return (
     <header className="bg-white/80 backdrop-blur-lg border-b border-gray-200/60 sticky top-0 z-30 shadow-sm">
       <div className="px-4 lg:px-6 py-4">
         <div className="flex items-center justify-between">
-          
           {/* Left Section - Menu Button & Breadcrumb */}
           <div className="flex items-center gap-4">
-            <button 
+            <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
               className="p-2.5 rounded-xl bg-white shadow-sm border border-gray-200 hover:shadow-md transition-all duration-200 text-gray-600 hover:text-green-600"
             >
               <i className="bi bi-list text-xl"></i>
             </button>
-            
+
             <div className="hidden md:block">
               <h1 className="text-2xl font-bold text-gray-800 capitalize">
                 {(() => {
-                  if (pathname === "/doctor/dashboard") return "Doctor Dashboard";
+                  if (pathname === "/doctor/dashboard")
+                    return "Doctor Dashboard";
                   if (pathname === "/doctor/patients") return "My Patients";
-                  if (pathname === "/doctor/appointments") return "Appointments";
-                  if (pathname === "/doctor/prescriptions") return "Prescriptions";
+                  if (pathname === "/doctor/appointments")
+                    return "Appointments";
+                  if (pathname === "/doctor/prescriptions")
+                    return "Prescriptions";
                   if (pathname === "/doctor/lab-reports") return "Lab Reports";
-                  if (pathname === "/doctor/video-consult") return "Video Consult";
+                  if (pathname === "/doctor/video-consult")
+                    return "Video Consult";
                   if (pathname === "/doctor/diagnosis") return "Diagnosis";
                   if (pathname === "/doctor/referrals") return "Referrals";
                   if (pathname === "/doctor/discharge") return "Discharge";
@@ -46,11 +85,11 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
                 })()}
               </h1>
               <p className="text-sm text-gray-500">
-                {new Date().toLocaleDateString('en-US', { 
-                  weekday: 'long', 
-                  year: 'numeric', 
-                  month: 'long', 
-                  day: 'numeric' 
+                {new Date().toLocaleDateString("en-US", {
+                  weekday: "long",
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
                 })}
               </p>
             </div>
@@ -79,14 +118,16 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
                 1
               </span>
               <div className="absolute top-full right-0 mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-200 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 p-2">
-                <p className="text-sm font-medium text-gray-800">Emergency Alert</p>
+                <p className="text-sm font-medium text-gray-800">
+                  Emergency Alert
+                </p>
                 <p className="text-xs text-gray-600">Patient in Room 204</p>
               </div>
             </button>
 
             {/* Notifications */}
             <div className="relative">
-              <button 
+              <button
                 onClick={() => setShowNotifications(!showNotifications)}
                 className="relative p-2.5 rounded-xl bg-white/60 backdrop-blur-sm border border-gray-200/60 text-gray-600 hover:text-green-600 hover:shadow-md transition-all duration-200"
               >
@@ -103,30 +144,49 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
                 <div className="absolute right-0 top-full mt-2 w-80 bg-white rounded-xl shadow-lg border border-gray-200 z-50">
                   <div className="p-4 border-b border-gray-200">
                     <div className="flex items-center justify-between">
-                      <h3 className="font-semibold text-gray-800">Notifications</h3>
+                      <h3 className="font-semibold text-gray-800">
+                        Notifications
+                      </h3>
                       <span className="text-xs text-green-600 bg-green-50 px-2 py-1 rounded-full">
                         {unreadCount} unread
                       </span>
                     </div>
                   </div>
                   <div className="max-h-96 overflow-y-auto">
-                    {notifications.map(notification => (
-                      <div key={notification.id} className={`p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${!notification.read ? 'bg-blue-50' : ''}`}>
+                    {notifications.map((notification) => (
+                      <div
+                        key={notification.id}
+                        className={`p-3 border-b border-gray-100 hover:bg-gray-50 cursor-pointer ${
+                          !notification.read ? "bg-blue-50" : ""
+                        }`}
+                      >
                         <div className="flex items-start gap-3">
-                          <div className={`w-8 h-8 rounded-lg flex items-center justify-center ${
-                            notification.type === 'emergency' ? 'bg-red-100 text-red-600' :
-                            notification.type === 'appointment' ? 'bg-blue-100 text-blue-600' :
-                            'bg-green-100 text-green-600'
-                          }`}>
-                            <i className={`bi bi-${
-                              notification.type === 'emergency' ? 'exclamation-triangle' :
-                              notification.type === 'appointment' ? 'calendar-check' :
-                              'clipboard-data'
-                            } text-sm`}></i>
+                          <div
+                            className={`w-8 h-8 rounded-lg flex items-center justify-center ${
+                              notification.type === "emergency"
+                                ? "bg-red-100 text-red-600"
+                                : notification.type === "appointment"
+                                ? "bg-blue-100 text-blue-600"
+                                : "bg-green-100 text-green-600"
+                            }`}
+                          >
+                            <i
+                              className={`bi bi-${
+                                notification.type === "emergency"
+                                  ? "exclamation-triangle"
+                                  : notification.type === "appointment"
+                                  ? "calendar-check"
+                                  : "clipboard-data"
+                              } text-sm`}
+                            ></i>
                           </div>
                           <div className="flex-1">
-                            <p className="text-sm font-medium text-gray-800">{notification.message}</p>
-                            <p className="text-xs text-gray-500">{notification.time}</p>
+                            <p className="text-sm font-medium text-gray-800">
+                              {notification.message}
+                            </p>
+                            <p className="text-xs text-gray-500">
+                              {notification.time}
+                            </p>
                           </div>
                           {!notification.read && (
                             <div className="w-2 h-2 bg-blue-500 rounded-full"></div>
@@ -146,16 +206,22 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
 
             {/* Profile Menu */}
             <div className="relative">
-              <button 
+              <button
                 onClick={() => setShowProfileMenu(!showProfileMenu)}
                 className="flex items-center gap-3 bg-white/80 backdrop-blur-sm px-4 py-2.5 rounded-2xl shadow-sm hover:shadow-md border border-gray-200/60 transition-all duration-200"
               >
                 <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-full flex items-center justify-center shadow-lg">
-                  <span className="text-white font-semibold text-sm">DR</span>
+                  <span className="text-white font-semibold text-sm">
+                    {initials}
+                  </span>
                 </div>
                 <div className="hidden lg:block text-left">
-                  <span className="block text-gray-800 font-medium">Dr. {user?.name?.split(' ')[0] || 'Sarah'}</span>
-                  <span className="block text-xs text-gray-500">Cardiologist</span>
+                  <span className="block text-gray-800 font-medium">
+                    Dr. {displayName}
+                  </span>
+                  <span className="block text-xs text-gray-500">
+                    Cardiologist
+                  </span>
                 </div>
                 <i className="bi bi-chevron-down text-gray-400 hidden lg:block"></i>
               </button>
@@ -164,9 +230,13 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
               {showProfileMenu && (
                 <div className="absolute right-0 top-full mt-2 w-56 bg-white rounded-xl shadow-lg border border-gray-200 z-50">
                   <div className="p-4 border-b border-gray-200">
-                    <p className="font-semibold text-gray-800">Dr. {user?.name || "Sarah Wilson"}</p>
-                    <p className="text-sm text-gray-500">{user?.email || "sarah.w@hospital.com"}</p>
-                    <p className="text-xs text-green-600 font-medium mt-1">● Online</p>
+                    <p className="font-semibold text-gray-800">
+                      Dr. {displayName}
+                    </p>
+                    <p className="text-sm text-gray-500">{user?.email || ""}</p>
+                    <p className="text-xs text-green-600 font-medium mt-1">
+                      ● Online
+                    </p>
                   </div>
                   <div className="p-2">
                     <button className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-gray-50 rounded-lg transition-colors duration-200 flex items-center gap-2">
@@ -183,7 +253,7 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
                     </button>
                   </div>
                   <div className="p-2 border-t border-gray-200">
-                    <button 
+                    <button
                       onClick={() => {
                         localStorage.removeItem("doctorLoggedIn");
                         localStorage.removeItem("hmsUser");
@@ -204,8 +274,8 @@ export default function DoctorTopBar({ sidebarOpen, setSidebarOpen, user }) {
 
       {/* Overlay for dropdowns */}
       {(showNotifications || showProfileMenu) && (
-        <div 
-          className="fixed inset-0 z-40" 
+        <div
+          className="fixed inset-0 z-40"
           onClick={() => {
             setShowNotifications(false);
             setShowProfileMenu(false);

@@ -1,47 +1,60 @@
 "use client";
+import React from "react";
 import DashboardCard from "../common/DashboardCard";
-import { doctorStats } from "../../../mockData/doctorData";
+import { DoctorModuleContext } from "../../../app/doctor/DoctorModuleContext";
 
 export default function StatCards() {
+  const context = React.useContext(DoctorModuleContext);
+  const appointments = context?.appointments || [];
+
+  const today = new Date().toISOString().split("T")[0];
+  const todaysAppointments = appointments.filter((a) => a.date === today);
+  const pendingConsultations = todaysAppointments.filter(
+    (a) => a.status === "scheduled"
+  );
+  const prescriptionsToday = appointments.filter(
+    (a) => a.status === "completed" && a.date === today
+  );
+
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
       <DashboardCard
         title="Today's Appointments"
-        value={doctorStats.appointments.value}
+        value={todaysAppointments.length}
         subtitle="patients"
         icon="bi bi-calendar-check"
-        trend={doctorStats.appointments.trend}
-        trendPositive={doctorStats.appointments.positive}
+        trend={0}
+        trendPositive={true}
         color="green"
         onClick={() => console.log("Navigate to appointments")}
       />
       <DashboardCard
         title="Pending Consultations"
-        value={doctorStats.consultations.value}
+        value={pendingConsultations.length}
         subtitle="waiting"
         icon="bi bi-people-fill"
-        trend={doctorStats.consultations.trend}
-        trendPositive={doctorStats.consultations.positive}
+        trend={0}
+        trendPositive={true}
         color="blue"
         onClick={() => console.log("Navigate to patient queue")}
       />
       <DashboardCard
         title="Prescriptions Today"
-        value={doctorStats.prescriptions.value}
+        value={prescriptionsToday.length}
         subtitle="issued"
         icon="bi bi-file-medical"
-        trend={doctorStats.prescriptions.trend}
-        trendPositive={doctorStats.prescriptions.positive}
+        trend={0}
+        trendPositive={true}
         color="purple"
         onClick={() => console.log("Navigate to prescriptions")}
       />
       <DashboardCard
         title="Lab Reports Pending"
-        value={doctorStats.labReports.value}
+        value={0}
         subtitle="reviews"
         icon="bi bi-clipboard-data"
-        trend={doctorStats.labReports.trend}
-        trendPositive={doctorStats.labReports.positive}
+        trend={0}
+        trendPositive={false}
         color="orange"
         onClick={() => console.log("Navigate to lab reports")}
       />
